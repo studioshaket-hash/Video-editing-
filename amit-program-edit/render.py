@@ -1,7 +1,6 @@
 import json, sys, re
 D=json.load(open('edl.json')); P=D['pieces']; W=D['words']
-TARGET=59.8
-tot=sum(e-s for s,e in P); SP=tot/TARGET
+tot=sum(e-s for s,e in P); SP=1.0
 cum=[];c=0
 for s,e in P: cum.append(c); c+=e-s
 def m(t,start=True):
@@ -27,7 +26,7 @@ for i,cp in enumerate(caps):
     if i+1<len(caps): en=min(max(en, caps[i+1][0]['os']) if caps[i+1][0]['os']-en<0.4 else en, caps[i+1][0]['os'])
     t=' '.join(x['w'] for x in cp)
     t=re.sub(r'[,.]$','',t)
-    ev.append(f"Dialogue: 0,{ts(st)},{ts(en)},Cap,,0,0,0,,{{\\fad(40,0)}}{t}")
+    ev.append(f"Dialogue: 0,{ts(st)},{ts(en)},Cap,,0,0,0,,{{\\fad(40,0)}}\u200f{t}\u200f")
 hdr="""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
@@ -37,7 +36,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Heebo ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,0,0,1,6,3,2,80,80,560,177
+Style: Cap,Heebo ExtraBold,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,0,0,1,6,3,2,80,80,560,-1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -53,7 +52,7 @@ for i,e in enumerate(ev):
 open('subs.srt','w').write('\n'.join(srt))
 # filter (single-stream select)
 expr='+'.join(f"between(t,{s:.4f},{e:.4f})" for s,e in P)
-f=[f"[0:v]select='{expr}',setpts=N/(60*TB),setpts=PTS/{SP:.5f},fps=30,scale=1080:1920:flags=lanczos,format=yuv420p,subtitles=subs.ass:fontsdir=/root/.fonts[vo];",
-   f"[0:a]aselect='{expr}',asetpts=N/SR/TB,atempo={SP:.5f},highpass=f=80,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[ao]"]
+f=[f"[0:v]select='{expr}',setpts=N/(60*TB),fps=30,scale=1080:1920:flags=lanczos,format=yuv420p,subtitles=subs.ass:fontsdir=/root/.fonts[vo];",
+   f"[0:a]aselect='{expr}',asetpts=N/SR/TB,highpass=f=80,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[ao]"]
 open('filter.txt','w').write('\n'.join(f))
 print('speed',round(SP,4),'caps',len(caps))
