@@ -29,8 +29,10 @@ STYLE = {
     "O": dict(fill=WHITE, stroke=CARD),    # owner: white, turquoise outline
 }
 
-CARD_BOX = (70, 300, 1010, 500)
-CAPTION_Y = 640          # caption block centre
+CARD_BOX = (70, 230, 1010, 395)
+CAPTION_Y = 500          # caption block centre
+BANNER_BOX = (50, 615, 1030, 865)
+BANNER = ["הלם!!", "האזינו לשיחה שיצאה משליטה", "עם הסדנה הכי שווה בתל אביב"]
 CAPTION_MAXW = 960
 
 
@@ -84,7 +86,7 @@ def cover(img, w, h, focus_y=0.5):
     return img.crop((x, y, x + w, y + h))
 
 
-def make_background(image_path):
+def make_background(image_path, font_path):
     bg = cover(Image.open(image_path).convert("RGB"), W, H, 0.5)
     # light turquoise wash over the top (like the reference's sky-blue top half),
     # fading out before the rug so the photo stays the hero
@@ -96,11 +98,12 @@ def make_background(image_path):
     bg = Image.composite(wash, bg, mask)
     # card with soft shadow
     sh = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(sh).rounded_rectangle([CARD_BOX[0], CARD_BOX[1] + 10, CARD_BOX[2], CARD_BOX[3] + 10], 70, fill=110)
+    ImageDraw.Draw(sh).rounded_rectangle([CARD_BOX[0], CARD_BOX[1] + 10, CARD_BOX[2], CARD_BOX[3] + 10], 60, fill=110)
+    ImageDraw.Draw(sh).rounded_rectangle([BANNER_BOX[0], BANNER_BOX[1] + 10, BANNER_BOX[2], BANNER_BOX[3] + 10], 40, fill=110)
     sh = sh.filter(ImageFilter.GaussianBlur(18))
     bg = Image.composite(Image.new("RGB", (W, H), (0, 40, 45)), bg, sh)
     d = ImageDraw.Draw(bg)
-    d.rounded_rectangle(CARD_BOX, 70, fill=CARD)
+    d.rounded_rectangle(CARD_BOX, 60, fill=CARD)
     # pause icon (left)
     cy = (CARD_BOX[1] + CARD_BOX[3]) // 2
     for x in (128, 160):
@@ -112,6 +115,13 @@ def make_background(image_path):
     d.arc([cx - 30, cy - 22, cx + 30, cy + 26], 0, 180, fill=CARD, width=7)
     d.line([cx, cy + 26, cx, cy + 40], fill=CARD, width=7)
     d.rounded_rectangle([cx - 20, cy + 37, cx + 20, cy + 44], 3, fill=CARD)
+    # hook banner (reference: title bar above the clip)
+    d.rounded_rectangle(BANNER_BOX, 40, fill=CARD)
+    big, small = ImageFont.truetype(font_path, 92), ImageFont.truetype(font_path, 50)
+    x = (BANNER_BOX[0] + BANNER_BOX[2]) / 2
+    d.text((x, BANNER_BOX[1] + 70), BANNER[0], font=big, anchor="mm", direction="rtl", fill=WHITE)
+    d.text((x, BANNER_BOX[1] + 150), BANNER[1], font=small, anchor="mm", direction="rtl", fill=WHITE)
+    d.text((x, BANNER_BOX[1] + 210), BANNER[2], font=small, anchor="mm", direction="rtl", fill=SKY)
     return bg
 
 
@@ -167,7 +177,7 @@ def main():
     nframes = int(math.ceil(dur * FPS))
     loud, bands = analyse(audio, nframes)
 
-    bg = make_background(args.image)
+    bg = make_background(args.image, args.font)
     font = ImageFont.truetype(args.font, 66)
     caps = json.load(open(args.captions, encoding="utf-8"))
     sched = caption_schedule(caps, dur)
@@ -195,12 +205,12 @@ def main():
 
         # --- hanging bars at the top edge (spectrum, mirrored around centre) ---
         nb = 30
-        layer = Image.new("RGBA", (W, 340), (0, 0, 0, 0))
+        layer = Image.new("RGBA", (W, 240), (0, 0, 0, 0))
         top = ImageDraw.Draw(layer)
         spec = np.concatenate([bands[f][:nb // 2][::-1], bands[f][:nb // 2]])
         for k in range(nb):
             x = 70 + k * (W - 140) / (nb - 1)
-            h = 14 + spec[k] * 260 * jitter[f, k]
+            h = 12 + spec[k] * 175 * jitter[f, k]
             top.rounded_rectangle([x - 7, -20, x + 7, h], 7, fill=(255, 255, 255, 215))
 
         fr.paste(layer, (0, 0), layer)
@@ -213,7 +223,7 @@ def main():
             band = bands[f][(k * 7) % 24]
             v = v * (1 - age / (half + 3) * 0.4) * (0.35 + 0.65 * band) * (0.6 + 0.4 * jitter[f, 32 + (k % 32)])
             v = min(1, v * 1.5)
-            h = 5 + v * 78
+            h = 5 + v * 66
             x = wx0 + k * (wx1 - wx0) / (NB - 1)
             d.rounded_rectangle([x - 4.5, cy - h, x + 4.5, cy + h], 4.5, fill=WHITE)
 
